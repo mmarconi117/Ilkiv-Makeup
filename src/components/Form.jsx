@@ -1,12 +1,15 @@
-import { useState } from 'react';
-import { sendEmail } from '../../api/api';
-import { EMAIL, SERVICES } from '../content';
+import { useEffect, useRef, useState } from 'react';
+import { SERVICES } from '../content';
+import { sendBooking } from '../sendBooking';
 
-const EMPTY = { name: '', email: '', phone: '', date: '', place: '', notes: '', website: '' };
+// "extra" is the hidden bot field. Its name is vague on purpose, so browsers don't autofill it.
+const EMPTY = { name: '', email: '', phone: '', date: '', place: '', notes: '', extra: '' };
 
-const today = () => {
-  const now = new Date();
-  return new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+// Today's date plus some years, as YYYY-MM-DD in the visitor's own time zone
+const dateFromToday = (years) => {
+  const date = new Date();
+  date.setFullYear(date.getFullYear() + years);
+  return new Date(date - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 };
 
 // "2027-06-12" -> "Saturday, June 12, 2027"
@@ -18,6 +21,20 @@ export default function Form({ services, onServicesChange }) {
   const [values, setValues] = useState(EMPTY);
   const [status, setStatus] = useState('idle'); // idle, sending, sent
   const [error, setError] = useState('');
+  const sending = useRef(false); // stops a fast double tap from sending twice
+  const sentRef = useRef(null);
+
+  // The thank-you is much shorter than the form, so bring it into view
+  useEffect(() => {
+    if (status !== 'sent') return;
+    sentRef.current.focus({ preventScroll: true });
+    sentRef.current.scrollIntoView({ block: 'center' });
+  }, [status]);
+
+  // Clear "choose a service" as soon as one is chosen
+  useEffect(() => {
+    if (services.length > 0) setError('');
+  }, [services]);
 
   const field = (name) => ({
     id: `booking-${name}`,
@@ -31,44 +48,42 @@ export default function Form({ services, onServicesChange }) {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    if (services.length === 0) {
-      setError('Choose at least one service.');
-      return;
-    }
+    if (sending.current) return;
 
+    const name = values.name.trim();
+    const place = values.place.trim();
+    if (services.length === 0) return setError('Choose at least one service.');
+    if (!place) return setError('Add the city or venue.');
+    if (!name) return setError('Add your name.');
+
+    sending.current = true;
     setStatus('sending');
     setError('');
     const message = [
       `Services: ${services.join(', ')}`,
       `Date: ${readableDate(values.date)}`,
-      `Location: ${values.place}`,
-      `Phone: ${values.phone || 'Not given'}`,
+      `Location: ${place}`,
+      `Phone: ${values.phone.trim() || 'Not given'}`,
       '',
-      values.notes || 'No extra notes.',
+      values.notes.trim() || 'No extra notes.',
     ].join('\n');
 
     try {
-      await sendEmail(values.name, values.email, message, values.website);
+      await sendBooking({ name, email: values.email.trim(), message, extra: values.extra });
       setValues(EMPTY);
       onServicesChange([]);
       setStatus('sent');
     } catch (err) {
-      console.error('Booking request failed:', err.message);
       setStatus('idle');
-      const reason = err.response?.data?.error;
-      setError(
-        err.response?.status === 429
-          ? 'That’s a few requests in a row. Wait a minute, then send it again.'
-          : err.response?.status === 400 && reason
-            ? reason
-            : `Your request didn’t send. Email it to ${EMAIL} instead.`
-      );
+      setError(err.message);
+    } finally {
+      sending.current = false;
     }
   };
 
   if (status === 'sent')
     return (
-      <div className="form-sent" role="status">
+      <div className="form-sent" role="status" tabIndex={-1} ref={sentRef}>
         <h3>Request sent</h3>
         <p>Inna will reply by email to confirm the details. Check your spam folder if you don’t see it.</p>
         <button type="button" className="text-button" onClick={() => setStatus('idle')}>Send another request</button>
@@ -91,7 +106,7 @@ export default function Form({ services, onServicesChange }) {
 
       <div className="field">
         <label htmlFor="booking-date">Date</label>
-        <input type="date" min={today()} required {...field('date')} />
+        <input type="date" min={dateFromToday(0)} max={dateFromToday(3)} required {...field('date')} />
       </div>
       <div className="field">
         <label htmlFor="booking-place">City or venue</label>
@@ -116,8 +131,8 @@ export default function Form({ services, onServicesChange }) {
 
       {/* People never see this. Bots fill it in, which gives them away. */}
       <div className="trap" aria-hidden="true">
-        <label htmlFor="booking-website">Leave this empty</label>
-        <input type="text" tabIndex={-1} autoComplete="off" {...field('website')} />
+        <label htmlFor="booking-extra">Leave this empty</label>
+        <input type="text" tabIndex={-1} autoComplete="off" {...field('extra')} />
       </div>
 
       <div className="wide">

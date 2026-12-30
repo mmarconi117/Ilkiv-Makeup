@@ -1,3 +1,9 @@
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+body { margin: 0; }
+
 /* Colors come from the photos: peony petals, berry lipstick, garden bluebells */
 :root {
   --petal: #fdf6f6;
@@ -280,6 +286,7 @@ html {
 .booking-form .field textarea { height: auto; min-height: 7.5rem; resize: vertical; }
 .booking-form ::placeholder { color: #80616c; opacity: 1; }
 .booking-form .button { width: 100%; }
+.form-sent:focus { outline: none; }
 .site .form-error { margin-bottom: 14px; color: #a3122b; font-weight: 600; }
 .trap { position: absolute; left: -9999px; }
 .form-sent { padding: 2rem; border-radius: var(--round); background: var(--petal); }

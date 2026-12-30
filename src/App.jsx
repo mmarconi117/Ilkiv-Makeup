@@ -1,13 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import { Link } from 'react-router-dom';
 
 import Form from './components/Form';
 import Gallery from './components/Gallery';
 import Needed from './components/Needed';
 import WeddingVideo from './components/WeddingVideo';
-import { logout } from './actions/loginAction';
-import { ACCOUNTS_ENABLED } from '../api/api';
 import { EMAIL, INSTAGRAM, SERVICES, STEPS } from './content';
 
 import bride from './images/site/bride-bouquet.webp';
@@ -22,22 +18,6 @@ const NAV = [
   ['Weddings', '#weddings'],
   ['About', '#about'],
 ];
-
-function AccountLink() {
-  const dispatch = useDispatch();
-  const loggedIn = useSelector((state) => state.user.loggedIn);
-
-  const handleLogout = () => {
-    dispatch(logout());
-    localStorage.removeItem('token');
-  };
-
-  return loggedIn ? (
-    <button type="button" className="text-button" onClick={handleLogout}>Log out</button>
-  ) : (
-    <Link to="/login">Log in</Link>
-  );
-}
 
 function App() {
   const [services, setServices] = useState([]);
@@ -68,7 +48,6 @@ function App() {
         <a className="wordmark" href="#top">Si Beauty Bar</a>
         <nav aria-label="Main">
           {NAV.map(([label, href]) => <a key={href} href={href}>{label}</a>)}
-          {ACCOUNTS_ENABLED && <AccountLink />}
           <a className="button button-small" href="#book">Book now</a>
         </nav>
       </header>

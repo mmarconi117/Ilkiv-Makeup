@@ -25,7 +25,7 @@ async function sendBooking(request, env) {
   }
 
   // Hidden field that people never see. Bots fill it in, so quietly drop those.
-  if (body?.website) return reply(200, { message: 'Sent' });
+  if (body?.extra) return reply(200, { message: 'Sent' });
 
   const name = clean(body?.name, 100).replace(/[\r\n]+/g, ' ');
   const email = clean(body?.email, 254);
@@ -50,6 +50,7 @@ async function sendBooking(request, env) {
       subject: `New booking request from ${name}`,
       text: `Name: ${name}\nEmail: ${email}\n\n${message}\n\n--\nSent from the booking form. Reply to this email to answer ${name}.`,
     }),
+    signal: AbortSignal.timeout(10000),
   });
 
   if (!response.ok) {
