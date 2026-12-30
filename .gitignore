@@ -28,3 +28,7 @@ dist-ssr
 
 # Environment variables file
 .env
+
+# Cloudflare local files
+.wrangler
+.dev.vars

@@ -5,6 +5,7 @@ export default function Form() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
+  const [website, setWebsite] = useState(""); // hidden field that catches bots
   const [successMessage, setSuccessMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -17,16 +18,22 @@ export default function Form() {
     }
 
     try {
-      await sendEmail(name, email, message);
+      await sendEmail(name, email, message, website);
 
-      setSuccessMessage("Email sent successfully!");
+      setSuccessMessage("Thank you! Your request was sent. We'll reply by email soon.");
       setErrorMessage("");
       setName("");
       setEmail("");
       setMessage("");
     } catch (error) {
       console.error("Error sending email:", error.response?.data || error.message);
-      setErrorMessage("Error sending email.");
+      setErrorMessage(
+        error.response?.status === 429
+          ? "Too many attempts. Please wait a minute and try again."
+          : error.response?.status === 400 && error.response.data?.error
+          ? error.response.data.error
+          : "Sorry, that didn't send. Please email sibeautybar@yahoo.com instead."
+      );
       setSuccessMessage("");
     }
   };
@@ -38,8 +45,9 @@ export default function Form() {
         className="max-w-lg mx-auto p-4 bg-white rounded-lg shadow-md"
       >
         <div className="mb-4">
-          <label className="block text-sm font-medium mb-1">Name:</label>
+          <label htmlFor="booking-name" className="block text-sm font-medium mb-1">Name:</label>
           <input
+            id="booking-name"
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -49,8 +57,9 @@ export default function Form() {
         </div>
 
         <div className="mb-4">
-          <label className="block text-sm font-medium mb-1">Email:</label>
+          <label htmlFor="booking-email" className="block text-sm font-medium mb-1">Email:</label>
           <input
+            id="booking-email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -60,14 +69,30 @@ export default function Form() {
         </div>
 
         <div className="mb-4">
-          <label className="block text-sm font-medium mb-1">Message:</label>
+          <label htmlFor="booking-message" className="block text-sm font-medium mb-1">Message:</label>
           <textarea
+            id="booking-message"
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             required
             rows="5"
+            placeholder="Which service would you like, what date, and where?"
             className="w-full px-3 py-2 border border-gray-300 rounded"
           ></textarea>
+        </div>
+
+        <div className="hidden" aria-hidden="true">
+          <label>
+            Leave this empty
+            <input
+              type="text"
+              name="website"
+              tabIndex={-1}
+              autoComplete="off"
+              value={website}
+              onChange={(e) => setWebsite(e.target.value)}
+            />
+          </label>
         </div>
 
         <button

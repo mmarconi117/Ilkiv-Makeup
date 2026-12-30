@@ -2,6 +2,18 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Tailwind's base styles aren't loaded, so set the two its form fields rely on */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+input,
+textarea {
+  border-style: solid;
+}
+
 
 body, html {
     margin: 0;

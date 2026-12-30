@@ -1,28 +1,25 @@
-# Start your image with a node base image
-FROM node:20-alpine
-
-# The /app directory should act as the main application directory
+# Build the site
+FROM node:22-alpine AS build
 WORKDIR /app
 
-# Copy the app package and package-lock.json file
 COPY package*.json ./
+# Skips native builds for server-only packages (bcrypt) that the site doesn't use
+RUN npm ci --ignore-scripts
 
-# Install node packages
-RUN npm install
-
-# Copy all necessary files
 COPY . .
 
-# Build the CSS using Tailwind
-RUN npm run build:css
+# The API address is baked in at build time:
+# docker build --build-arg VITE_API_BASE_URL=https://your-api .
+ARG VITE_API_BASE_URL
+RUN test -n "$VITE_API_BASE_URL" || (echo "Missing --build-arg VITE_API_BASE_URL" && exit 1)
+RUN VITE_API_BASE_URL="$VITE_API_BASE_URL" npm run build
 
-# Copy the built files to the Docker image
-COPY ./dist ./dist
-
-# Install serve
+# Serve the built files
+FROM node:22-alpine
+WORKDIR /app
 RUN npm install -g serve
+COPY --from=build /app/dist ./dist
 
+USER node
 EXPOSE 3000
-
-# Start the app using serve command
-CMD ["serve", "-s", "dist"]
+CMD ["serve", "-s", "dist", "-l", "3000"]

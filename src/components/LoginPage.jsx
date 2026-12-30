@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { login, register, forgotPassword } from "../../api/api";
+import { useLocation, useNavigate } from "react-router-dom";
+import { login, register, forgotPassword, resendVerification } from "../../api/api";
 
 const LoginPage = ({ onLoginSuccess }) => {
   const [loginId, setLoginId] = useState("");
@@ -9,7 +9,9 @@ const LoginPage = ({ onLoginSuccess }) => {
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
+  const location = useLocation();
+  const [successMessage, setSuccessMessage] = useState(location.state?.message || "");
+  const [needsVerification, setNeedsVerification] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [isLogin, setIsLogin] = useState(true);
 
@@ -17,12 +19,12 @@ const LoginPage = ({ onLoginSuccess }) => {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    setNeedsVerification(false);
 
     try {
       if (isLogin) {
         // ---------- LOGIN ----------
         const response = await login(loginId, password);
-        console.log("Login response:", response.data);
 
         onLoginSuccess({
           username: response.data.username,
@@ -46,7 +48,7 @@ const LoginPage = ({ onLoginSuccess }) => {
         }
 
         // Send full payload expected by backend
-        await register({
+        const response = await register({
           firstName,
           lastName,
           username: loginId,
@@ -54,13 +56,19 @@ const LoginPage = ({ onLoginSuccess }) => {
           email,
         });
 
-        setSuccessMessage("Account created successfully! You can now log in.");
+        setSuccessMessage(response.data);
+        setPassword("");
+        setConfirmPassword("");
         setErrorMessage("");
         setIsLogin(true);
       }
     } catch (error) {
       console.error("Login error:", error.response?.data || error.message);
-      if (error.response) {
+      setSuccessMessage("");
+      if (error.response?.data?.code === "EMAIL_NOT_VERIFIED") {
+        setErrorMessage(error.response.data.message);
+        setNeedsVerification(true);
+      } else if (error.response) {
         setErrorMessage(error.response.data || "Login failed.");
       } else if (error.request) {
         setErrorMessage("Server did not respond. Check backend.");
@@ -78,15 +86,28 @@ const LoginPage = ({ onLoginSuccess }) => {
     }
     try {
       await forgotPassword(userEmail);
-      setSuccessMessage("Password reset email sent.");
+      setSuccessMessage("If an account uses that email, a reset link is on its way.");
       setErrorMessage("");
     } catch (error) {
       console.error("Forgot password error:", error.response?.data);
-      setErrorMessage(error.response?.data?.message || "An error occurred.");
+      setErrorMessage(error.response?.data || "An error occurred.");
+      setSuccessMessage("");
+    }
+  };
+
+  const handleResend = async () => {
+    try {
+      const response = await resendVerification(loginId);
+      setSuccessMessage(response.data);
+      setErrorMessage("");
+      setNeedsVerification(false);
+    } catch (error) {
+      setErrorMessage(error.response?.data || "Server did not respond. Please try again.");
     }
   };
 
   const toggleForm = () => {
+    setNeedsVerification(false);
     setIsLogin(!isLogin);
     setErrorMessage("");
     setSuccessMessage("");
@@ -107,6 +128,11 @@ const LoginPage = ({ onLoginSuccess }) => {
 
         {successMessage && <p className="text-green-500">{successMessage}</p>}
         {errorMessage && <p className="text-red-500">{errorMessage}</p>}
+        {needsVerification && (
+          <button type="button" onClick={handleResend} className="text-blue-600 hover:underline">
+            Send me a new link
+          </button>
+        )}
 
         <form className="space-y-4" onSubmit={handleSubmit}>
           {!isLogin && (
@@ -169,15 +195,15 @@ const LoginPage = ({ onLoginSuccess }) => {
               htmlFor="loginId"
               className="block text-sm font-medium text-gray-700"
             >
-              Username
+              {isLogin ? "Username or Email" : "Username"}
             </label>
             <input
               id="loginId"
               type="text"
               required
               value={loginId}
-              minLength={4}
-              maxLength={12}
+              minLength={isLogin ? undefined : 4}
+              maxLength={isLogin ? undefined : 12}
               onChange={(e) => setLoginId(e.target.value)}
               className="w-full px-3 py-2 mt-1 border rounded-md"
             />
@@ -188,12 +214,13 @@ const LoginPage = ({ onLoginSuccess }) => {
               htmlFor="password"
               className="block text-sm font-medium text-gray-700"
             >
-              Password
+              {isLogin ? "Password" : "Password (at least 8 characters)"}
             </label>
             <input
               id="password"
               type="password"
               required
+              minLength={isLogin ? undefined : 8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="w-full px-3 py-2 mt-1 border rounded-md"

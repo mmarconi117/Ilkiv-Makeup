@@ -233,6 +233,24 @@ header {
   margin-bottom: 50px;
 }
 
+.book-now-button {
+  position: relative;
+  z-index: 1;
+  background-color: #8a2846;
+  color: white;
+  padding: 16px 40px;
+  font-size: 20px;
+  font-weight: bold;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  margin-bottom: 40px;
+}
+
+.book-now-button:hover {
+  background-color: #6f1f38;
+}
+
 .open-form-button:hover {
   background-color: darkblue;
 }
@@ -293,6 +311,7 @@ header {
   line-height: 1.5;
   margin-bottom: 20px;
   font-size: x-large;
+  font-style: italic;
 }
 
 @media only screen and (max-width: 375px) {

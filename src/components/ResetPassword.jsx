@@ -1,7 +1,7 @@
 // src/pages/ResetPassword.jsx
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
-// import { API_BASE_URL } from '../api';  // import your API base url
+import { Link } from 'react-router-dom';
+import { resetPassword } from '../../api/api';
 
 const ResetPassword = () => {
   const [token, setToken] = useState('');
@@ -30,13 +30,12 @@ const ResetPassword = () => {
     }
 
     try {
-      const response = await axios.post(`${API_BASE_URL}/api/reset-password`, {
-        token,
-        newPassword
-      });
+      const response = await resetPassword(token, newPassword);
 
       setSuccessMessage(response.data);
       setErrorMessage('');
+      setNewPassword('');
+      setConfirmPassword('');
     } catch (error) {
       console.error('Reset password error:', error.response?.data);
       setErrorMessage(error.response?.data || "An error occurred.");
@@ -47,7 +46,11 @@ const ResetPassword = () => {
     <div className="flex justify-center items-center h-screen bg-gray-100">
       <div className="w-full max-w-md p-8 space-y-6 bg-white shadow-lg rounded-lg">
         <h2 className="text-2xl font-bold text-center text-gray-900">Reset Password</h2>
-        {successMessage && <p className="text-green-500">{successMessage}</p>}
+        {successMessage && (
+          <p className="text-green-500">
+            {successMessage} <Link to="/login" className="text-blue-600 underline">Log in</Link>
+          </p>
+        )}
         {errorMessage && <p className="text-red-500">{errorMessage}</p>}
         <form className="space-y-4" onSubmit={handleSubmit}>
           <div>
