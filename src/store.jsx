@@ -1,33 +1,10 @@
-// store.js
-import { createStore } from 'redux';
-import { persistStore, persistReducer } from 'redux-persist';
-import storage from 'redux-persist/lib/storage'; // default to localStorage
-import { combineReducers } from 'redux';
-import currentReducer from './reducers/currentReducer';
-import formReducer from './reducers/formReducer';
+import { combineReducers, createStore } from 'redux';
+import { persistReducer, persistStore } from 'redux-persist';
+import storage from 'redux-persist/lib/storage'; // localStorage
 import loginReducer from './reducers/loginReducer';
 
-
-const rootReducer = combineReducers({
-  current: currentReducer,
-  form: formReducer,
-  user: loginReducer,
-
-});
-
-
-const persistConfig = {
-  key: 'root',
-  storage,
-
-};
-
-const persistedReducer = persistReducer(persistConfig, rootReducer);
-
-// Create Redux store
-const store = createStore(persistedReducer);
-
-// Create a persistor
+const rootReducer = combineReducers({ user: loginReducer });
+const store = createStore(persistReducer({ key: 'root', storage, whitelist: ['user'] }, rootReducer));
 const persistor = persistStore(store);
 
 export { store, persistor };

@@ -1,214 +1,176 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { useSelector, useDispatch } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { Link } from 'react-router-dom';
 
-import Header from './components/Header';
 import Form from './components/Form';
-import Footer from './components/Footer';
-
-import fielddressImage from './images/fielddress.jpg';
-import gypImage from './images/gyp.jpg';
-import shorthair from './images/shorthair.jpg';
-import greendress from './images/greendress.jpg';
-import longhairblonde from './images/longhairblonde.jpg';
-import undermiddle from './images/undermiddle.jpg';
-import weddingvid from './images/wedding.mp4';
-import weddingPoster from './images/wedding-poster.jpg';
-
-import { setCurrentImageIndex } from './actions/currentAction';
-import { showForm, hideForm } from './actions/formAction';
+import Gallery from './components/Gallery';
+import Needed from './components/Needed';
+import WeddingVideo from './components/WeddingVideo';
 import { logout } from './actions/loginAction';
-
 import { ACCOUNTS_ENABLED } from '../api/api';
+import { EMAIL, INSTAGRAM, SERVICES, STEPS } from './content';
+
+import bride from './images/site/bride-bouquet.webp';
+import brideSmall from './images/site/bride-bouquet-small.webp';
+import inna from './images/site/inna.webp';
 
 import './App.css';
 
-const images = [
-  fielddressImage,
-  gypImage,
-  shorthair,
-  greendress,
-  longhairblonde,
+const NAV = [
+  ['Services', '#services'],
+  ['Gallery', '#gallery'],
+  ['Weddings', '#weddings'],
+  ['About', '#about'],
 ];
 
-function App() {
+function AccountLink() {
   const dispatch = useDispatch();
-  const navigate = useNavigate();
-
-  const currentImageIndex = useSelector(state => state.current.currentImageIndex);
-  const isFormVisible = useSelector(state => state.form.isFormVisible);
-
-  const loggedIn = useSelector(state => state.user.loggedIn);
-  const username = useSelector(state => state.user.username);
-
-  const [fadeIn, setFadeIn] = useState(false);
-
-  const autoplayIntervalRef = useRef(null);
-  const bookingRef = useRef(null);
-
-  // Autoplay interval setup & cleanup
-  useEffect(() => {
-    // Clear existing interval if any
-    if (autoplayIntervalRef.current) clearInterval(autoplayIntervalRef.current);
-
-    // Set up new interval
-    autoplayIntervalRef.current = setInterval(() => {
-      const newIndex = currentImageIndex === images.length - 1 ? 0 : currentImageIndex + 1;
-      dispatch(setCurrentImageIndex(newIndex));
-    }, 5000);
-
-    return () => {
-      if (autoplayIntervalRef.current) {
-        clearInterval(autoplayIntervalRef.current);
-        autoplayIntervalRef.current = null;
-      }
-    };
-  }, [currentImageIndex, dispatch]);
-
-  // Fade-in effect on mount
-  useEffect(() => {
-    setFadeIn(true);
-  }, []);
-
-  const handlePreviousImage = () => {
-    const newIndex = currentImageIndex === 0 ? images.length - 1 : currentImageIndex - 1;
-    dispatch(setCurrentImageIndex(newIndex));
-  };
-
-  const handleNextImage = () => {
-    const newIndex = currentImageIndex === images.length - 1 ? 0 : currentImageIndex + 1;
-    dispatch(setCurrentImageIndex(newIndex));
-  };
-
-  const handlePauseAutoplay = () => {
-    if (autoplayIntervalRef.current) {
-      clearInterval(autoplayIntervalRef.current);
-      autoplayIntervalRef.current = null;
-    }
-  };
-
-  const handleResumeAutoplay = () => {
-    if (!autoplayIntervalRef.current) {
-      autoplayIntervalRef.current = setInterval(() => {
-        const newIndex = currentImageIndex === images.length - 1 ? 0 : currentImageIndex + 1;
-        dispatch(setCurrentImageIndex(newIndex));
-      }, 5000);
-    }
-  };
-
-  const handleFormToggle = () => {
-    if (isFormVisible) {
-      dispatch(hideForm());
-    } else {
-      dispatch(showForm());
-    }
-  };
-
-  const handleBookNow = () => {
-    dispatch(showForm());
-    // Wait for the form to open, or the page isn't tall enough to scroll to it
-    setTimeout(() => bookingRef.current?.scrollIntoView({ behavior: 'smooth' }), 50);
-  };
-
-    const handleNavigateToLogin = () => {
-    navigate('/login');
-  };
+  const loggedIn = useSelector((state) => state.user.loggedIn);
 
   const handleLogout = () => {
     dispatch(logout());
     localStorage.removeItem('token');
-    localStorage.removeItem('userEmail');
   };
 
+  return loggedIn ? (
+    <button type="button" className="text-button" onClick={handleLogout}>Log out</button>
+  ) : (
+    <Link to="/login">Log in</Link>
+  );
+}
 
+function App() {
+  const [services, setServices] = useState([]);
+  const [showBar, setShowBar] = useState(false);
+  const heroRef = useRef(null);
+  const bookRef = useRef(null);
+
+  // On phones, show the Book now bar whenever no other booking button is in view
+  useEffect(() => {
+    const visible = new Map();
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => visible.set(entry.target, entry.isIntersecting));
+      setShowBar(![...visible.values()].some(Boolean));
+    });
+    observer.observe(heroRef.current);
+    observer.observe(bookRef.current);
+    return () => observer.disconnect();
+  }, []);
+
+  const chooseService = (name) =>
+    setServices((current) => (current.includes(name) ? current : [...current, name]));
 
   return (
-    <>
-      <div className='center-container'>
-        <div className="me">
-          {/* <img src={} alt="inna" /> */}
-        </div>
-        <div className="description-box">
-          <p className={fadeIn ? 'fade-in' : ''}>
-            Specializing in: hair, makeup, massages, nails, and wedding prep. Fill out the form below to make an
-            appointment or contact me via email!
-          </p>
-        </div>
+    <div className="site">
+      <a className="skip-link" href="#book">Skip to booking</a>
 
-        <button className="book-now-button" onClick={handleBookNow}>
-          Book Now
-        </button>
+      <header className="top-bar">
+        <a className="wordmark" href="#top">Si Beauty Bar</a>
+        <nav aria-label="Main">
+          {NAV.map(([label, href]) => <a key={href} href={href}>{label}</a>)}
+          {ACCOUNTS_ENABLED && <AccountLink />}
+          <a className="button button-small" href="#book">Book now</a>
+        </nav>
+      </header>
 
-        {ACCOUNTS_ENABLED && (loggedIn ? (
-          <div className="welcome-message">
-            <h1>Welcome, {username || 'Guest'}!</h1>
-            <button className="logout-button" onClick={handleLogout}>
-              Log Out
-            </button>
+      <main id="top">
+        <section className="hero">
+          <div className="hero-photo">
+            <img
+              src={bride}
+              srcSet={`${brideSmall} 750w, ${bride} 1125w`}
+              sizes="(min-width: 860px) 55vw, 100vw"
+              alt="Bride with a tiara, veil and soft makeup behind a bouquet of pink and white peonies"
+              fetchpriority="high"
+            />
           </div>
-        ) : (
-          <div className='create-button'>
-            <div className="create-button space-y-4">
-              <button
-                className="open-create-button"
-                onClick={handleNavigateToLogin}
-              >
-                Create Account or Sign In
-              </button>
+          <div className="hero-text">
+            <h1>Hair and makeup that comes to you</h1>
+            <p>Get ready at home, at your venue, or wherever the day starts.</p>
+            <a ref={heroRef} className="button" href="#book">Book now</a>
+          </div>
+        </section>
+
+        <section id="services" className="section services">
+          <h2>Services</h2>
+          <ul>
+            {SERVICES.map(({ name, text }) => (
+              <li key={name}>
+                <h3>{name}</h3>
+                <p>{text}</p>
+                <a href="#book" onClick={() => chooseService(name)} aria-label={`Book ${name.toLowerCase()}`}>Book</a>
+              </li>
+            ))}
+          </ul>
+          <Needed>Inna’s OK on these five services and their descriptions, plus prices if she wants them shown.</Needed>
+        </section>
+
+        <section id="gallery" className="section">
+          <h2>Recent looks</h2>
+          <Gallery />
+        </section>
+
+        <section id="weddings" className="weddings">
+          <div className="weddings-inner">
+            <WeddingVideo />
+            <div>
+              <h2>Your wedding morning, unhurried</h2>
+              <p>
+                No driving between appointments. Hair, makeup and nails happen in the room
+                where you’re getting ready, with your favorite people around you.
+              </p>
+              <p>Bringing bridesmaids or family? Add how many people when you book.</p>
+              <a className="button" href="#book" onClick={() => chooseService('Wedding prep')}>Book wedding prep</a>
             </div>
           </div>
-        ))}
+        </section>
 
-        <Header />
-      </div>
-
-
-      <div className="carousel-container" onMouseEnter={handlePauseAutoplay} onMouseLeave={handleResumeAutoplay}>
-        <div className="carousel">
-          <button className="prev" aria-label="Previous photo" onClick={handlePreviousImage}>&#10094;</button>
-          <img src={images[currentImageIndex]} alt={`Hair and makeup by Si Beauty Bar, photo ${currentImageIndex + 1}`} />
-          <button className="next" aria-label="Next photo" onClick={handleNextImage}>&#10095;</button>
-        </div>
-      </div>
-
-      <div className='undercar-container'>
-        <div className='undercar-title'>Beauty at its Finest</div>
-        <div className='undercartitle-container'>
-          <div className='undercar-left'>
-            <h1>Highly Trained and Skilled Beauty Professional</h1>
-            <p className='leftp'>
-              Si Beauty Bar brings the luxury of professional beauty services directly to your location, whether it&apos;s in the comfort of your own home, at a special event venue, or any other preferred setting. Our dedicated team is committed to unveiling the innate beauty and individuality that defines each woman, offering a personalized experience tailored to enhance your natural features and boost your confidence. From exquisite makeup artistry to rejuvenating skincare treatments, we specialize in providing unparalleled pampering that celebrates your unique essence and empowers you to shine with radiance.
+        <section id="about" className="section about">
+          <img src={inna} alt="Inna, the artist behind Si Beauty Bar" width="751" height="938" loading="lazy" />
+          <div>
+            <h2>Meet Inna</h2>
+            <p>
+              Inna is the artist behind Si Beauty Bar. She brings professional hair, makeup and
+              beauty services to you, and shapes every look around the features you already have.
             </p>
+            <Needed>two or three sentences in Inna’s own words, and the areas she travels to. Is this photo her?</Needed>
           </div>
-          <div className='undercar-middle'>
-            <img src={undermiddle} alt="Gold leaf body art and makeup" />
+        </section>
+
+        <section className="section how">
+          <h2>How booking works</h2>
+          <ol>
+            {STEPS.map(({ title, text }) => (
+              <li key={title}>
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section id="book" ref={bookRef} className="book">
+          <div className="book-inner">
+            <h2>Request a booking</h2>
+            <p>This sends a request, not a payment. Nothing is final until Inna confirms.</p>
+            <Form services={services} onServicesChange={setServices} />
           </div>
-          <div className='undercar-right'>
-            <video src={weddingvid} poster={weddingPoster} aria-label="Bridal hair and makeup by Si Beauty Bar" autoPlay loop muted playsInline />
-          </div>
-        </div>
+        </section>
+      </main>
 
+      <footer className="footer">
+        <p className="wordmark">Si Beauty Bar</p>
+        <ul>
+          <li><a href={`mailto:${EMAIL}`}>{EMAIL}</a></li>
+          <li><a href={INSTAGRAM} target="_blank" rel="noopener noreferrer">Instagram</a></li>
+        </ul>
+        <p>© {new Date().getFullYear()} Si Beauty Bar</p>
+      </footer>
 
-
-        <div className='form-button' ref={bookingRef}>
-          <button className="open-form-button" onClick={handleFormToggle}>
-            {isFormVisible ? "Close Form" : "Book Now!"}
-          </button>
-          {isFormVisible && (
-            <div className='form-container'>
-              <div className='form'>
-                <Form />
-              </div>
-            </div>
-          )}
-        </div>
+      <div className={showBar ? 'book-bar is-visible' : 'book-bar'} inert={showBar ? undefined : ''}>
+        <a className="button" href="#book">Book now</a>
       </div>
-
-
-      <div className='footer'>
-        <Footer />
-      </div>
-    </>
+    </div>
   );
 }
 
